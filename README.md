@@ -56,6 +56,17 @@ Open http://localhost:3000.
 
 Edit `src/lib/schedule.ts` to change required days, penalty amount, or Venmo handle.
 
+## Features
+
+Beyond the core Yes/No check-in loop above, the app has grown a few more pieces:
+
+- **Challenges** — opt-in monthly challenges, each with its own window, required days, pot, and a join-by cutoff (`src/lib/challenges.ts`, `JoinChallengeCard`). Every required day draws from a per-challenge class library so each week gets one ~10/~15/~20-min session with no repeats, deterministic for everyone (`src/lib/picker.ts`).
+- **Profile (`/me`)** — personal stats (current streak, minutes on the mat, challenge history) plus an avatar upload (`src/components/AvatarUploader.tsx`, `/api/profile/avatar`).
+- **Session ratings + photos** — an optional star rating and a shared photo per check-in (`RatingPhotoModal`), shown on the calendar and rolled into the recap.
+- **Recap ("Wrapped") (`/recap`)** — a shareable end-of-challenge summary (minutes on the mat, time-of-day habits, streaks, group moments) that unlocks once the challenge's `reveal_at` passes, with a downloadable/shareable image card (`src/components/ShareRecapButton.tsx`, `/recap/card`).
+- **Password reset + check-in reminders** — a `/forgot` → `/reset/[token]` flow, and a daily cron (`/api/cron/remind`, see `vercel.json`) that emails anyone who hasn't checked in yet on a required day. Both run through `src/lib/email.ts`, which logs to the console instead of sending if `RESEND_API_KEY` isn't set.
+- **Auth hardening** — signed, httpOnly session cookies; per-email login rate limiting (10 failures / 15 min, `src/lib/rate-limit.ts`); optional invite-only registration via `CLUB_INVITE_CODE`.
+
 ## Adding members later
 
 Just share the URL. New members register themselves on the login screen with name + email + password. No verification, honor system.
@@ -63,6 +74,12 @@ Just share the URL. New members register themselves on the login screen with nam
 ## Files of note
 
 - `src/lib/schedule.ts` — required days, $25 penalty, Venmo handle, day-theme metadata
-- `src/lib/picker.ts` — deterministic "class of the day" picker
+- `src/lib/picker.ts` — deterministic "class of the day" / per-challenge session picker
+- `src/lib/challenges.ts` — challenge window, opt-in, and recap-reveal timing helpers
+- `src/lib/recap.ts` — "Wrapped" stats computation (minutes on the mat, time-of-day buckets, streaks)
+- `src/lib/session.ts` + `src/lib/session-token.ts` — signed session cookie set/verify, `currentMember()`
+- `src/lib/rate-limit.ts` — in-memory login failure limiter
+- `src/lib/email.ts` — Resend wrapper for password-reset + reminder emails (console fallback)
 - `src/components/CheckInRoster.tsx` — Yes/No card + Venmo popup
+- `src/components/AvatarUploader.tsx` / `src/components/ShareRecapButton.tsx` — profile photo upload / recap share card
 - `supabase/schema.sql` + `supabase/seed.sql` — database setup
